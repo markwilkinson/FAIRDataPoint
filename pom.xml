@@ -72,6 +72,7 @@
 
         <!-- Transitive dependency override (todo: remove when #937 is fixed) -->
         <plexus-utils.version>3.6.2</plexus-utils.version>
+        <lz4-java.version>1.11.4</lz4-java.version>
 
         <!-- Plugins -->
         <license-maven-plugin.version>5.1.2</license-maven-plugin.version>
@@ -125,6 +126,13 @@
                 <groupId>org.codehaus.plexus</groupId>
                 <artifactId>plexus-utils</artifactId>
                 <version>${plexus-utils.version}</version>
+            </dependency>
+            <dependency>
+                <!-- override transitive dependency rdf4j-collection-factory-mapdb3 -> mapdb -> lz4-java
+                     (CVE-2026-106449/106450/106451/106452/106453, fixed in 1.11.4) -->
+                <groupId>at.yawk.lz4</groupId>
+                <artifactId>lz4-java</artifactId>
+                <version>${lz4-java.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
