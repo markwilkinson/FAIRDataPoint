@@ -24,11 +24,11 @@ package org.fairdatateam.fairdatapoint.security.membership;
 
 import lombok.*;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.keyvalue.annotation.KeySpace;
 
 import java.util.List;
 
-@Document
+@KeySpace("membership")
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter

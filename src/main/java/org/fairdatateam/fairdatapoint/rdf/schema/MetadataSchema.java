@@ -29,8 +29,7 @@ import org.fairdatateam.fairdatapoint.common.util.SemVer;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.PersistenceCreator;
 import org.springframework.data.annotation.Transient;
-import org.springframework.data.mongodb.core.index.Indexed;
-import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.keyvalue.annotation.KeySpace;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -38,7 +37,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-@Document
+@KeySpace("metadataSchema")
 @Getter
 @Setter
 @AllArgsConstructor
@@ -48,13 +47,10 @@ public class MetadataSchema {
     @Id
     private String id;
 
-    @Indexed
     private String uuid;
 
-    @Indexed
     private String versionUuid;
 
-    @Indexed
     private String versionString;
 
     @NotNull

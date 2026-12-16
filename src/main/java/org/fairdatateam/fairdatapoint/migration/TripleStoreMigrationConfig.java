@@ -23,8 +23,9 @@
 package org.fairdatateam.fairdatapoint.migration;
 
 import org.fairdatateam.fairdatapoint.Profiles;
-import org.fairdatateam.rdf.migration.database.RdfMigrationRepository;
-import org.fairdatateam.rdf.migration.runner.RdfProductionMigrationRunner;
+import org.fairdatateam.fairdatapoint.migration.triplestore.RdfMigrationRepository;
+import org.fairdatateam.fairdatapoint.migration.triplestore.RdfProductionMigrationRunner;
+import org.fairdatateam.fairdatapoint.reset.StoreSeeder;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -35,7 +36,7 @@ import org.springframework.context.annotation.Profile;
 public class TripleStoreMigrationConfig {
 
     @Bean
-    @DependsOn("mongockRunner")
+    @DependsOn(StoreSeeder.BEAN)
     @Profile(Profiles.PRODUCTION)
     public RdfProductionMigrationRunner rdfProductionMigrationRunner(
             RdfMigrationRepository rdfMigrationRepository,

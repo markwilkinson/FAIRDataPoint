@@ -25,11 +25,10 @@ package org.fairdatateam.fairdatapoint.migration.mongodb.development;
 import lombok.RequiredArgsConstructor;
 import org.fairdatateam.fairdatapoint.migration.Migration;
 import org.fairdatateam.fairdatapoint.rdf.metadata.Metadata;
+import org.fairdatateam.fairdatapoint.security.acl.StoreAclService;
 import org.fairdatateam.fairdatapoint.security.membership.MemberService;
 import org.fairdatateam.fairdatapoint.security.auth.MongoAuthenticationService;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.fairdatateam.security.acls.dao.AclRepository;
-import org.springframework.security.acls.model.AclCache;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -40,10 +39,7 @@ import static java.lang.String.format;
 @RequiredArgsConstructor
 public class AclMigration implements Migration {
 
-    private final AclCache aclCache;
-
-    /** @noinspection SpringJavaInjectionPointsAutowiringInspection (bean is created in external dependency) */
-    private final AclRepository aclRepository;
+    private final StoreAclService aclService;
 
     private final MemberService memberService;
 
@@ -57,8 +53,7 @@ public class AclMigration implements Migration {
     private final UserFixtures userFixtures;
 
     public void runMigration() {
-        aclRepository.deleteAll();
-        aclCache.clearCache();
+        aclService.deleteAll();
 
         final String albertUuid = userFixtures.albert().getUuid();
         final String nicolaUuid = userFixtures.nikola().getUuid();

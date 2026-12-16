@@ -28,20 +28,19 @@ import org.springframework.cache.Cache;
 import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.security.access.expression.method.DefaultMethodSecurityExpressionHandler;
 import org.springframework.security.access.expression.method.MethodSecurityExpressionHandler;
 import org.springframework.security.acls.AclPermissionCacheOptimizer;
 import org.springframework.security.acls.AclPermissionEvaluator;
-import org.fairdatateam.security.acls.dao.AclRepository;
 import org.springframework.security.acls.domain.*;
 import org.springframework.security.acls.jdbc.LookupStrategy;
 import org.springframework.security.acls.model.AclCache;
-import org.springframework.security.acls.model.MutableAclService;
 import org.springframework.security.acls.model.PermissionGrantingStrategy;
-import org.fairdatateam.security.acls.mongodb.BasicLookupStrategy;
-import org.fairdatateam.security.acls.mongodb.MongoDBMutableAclService;
+import org.springframework.security.acls.jdbc.BasicLookupStrategy;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.transaction.PlatformTransactionManager;
+
+import javax.sql.DataSource;
 
 import static java.lang.String.format;
 
@@ -51,10 +50,9 @@ public class AclConfig {
 
     public static final String ACL_CACHE = "ACL_CACHE";
 
-    /** @noinspection SpringJavaInjectionPointsAutowiringInspection (bean is created in external dependency) */
-    private final AclRepository aclRepository;
+    private final DataSource dataSource;
 
-    private final MongoTemplate mongoTemplate;
+    private final PlatformTransactionManager transactionManager;
 
     @Bean
     public AclCache aclCache(ConcurrentMapCacheManager cacheManager) {
@@ -65,8 +63,8 @@ public class AclConfig {
     }
 
     @Bean
-    public MutableAclService aclService(AclCache aclCache) {
-        return new MongoDBMutableAclService(aclRepository, lookupStrategy(aclCache), aclCache);
+    public StoreAclService aclService(AclCache aclCache) {
+        return new StoreAclService(dataSource, transactionManager, lookupStrategy(aclCache), aclCache);
     }
 
     @Bean
@@ -96,8 +94,10 @@ public class AclConfig {
 
     @Bean
     public LookupStrategy lookupStrategy(AclCache aclCache) {
-        return new BasicLookupStrategy(mongoTemplate, aclCache, aclAuthorizationStrategy(),
-                permissionGrantingStrategy());
+        final BasicLookupStrategy lookupStrategy = new BasicLookupStrategy(dataSource, aclCache,
+                aclAuthorizationStrategy(), permissionGrantingStrategy());
+        lookupStrategy.setAclClassIdSupported(true);
+        return lookupStrategy;
     }
 
 }

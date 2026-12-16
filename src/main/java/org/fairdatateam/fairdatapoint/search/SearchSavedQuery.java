@@ -25,11 +25,11 @@ package org.fairdatateam.fairdatapoint.search;
 import lombok.*;
 import org.fairdatateam.fairdatapoint.search.dto.SearchQueryVariablesDTO;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.keyvalue.annotation.KeySpace;
 
 import java.time.Instant;
 
-@Document
+@KeySpace("searchSavedQuery")
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter

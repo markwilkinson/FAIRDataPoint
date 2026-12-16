@@ -22,7 +22,6 @@
  */
 package org.fairdatateam.fairdatapoint.reset;
 
-import com.mongodb.client.MongoCollection;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.fairdatateam.fairdatapoint.rdf.metadata.MetadataProperties;
@@ -37,17 +36,14 @@ import org.fairdatateam.fairdatapoint.rdf.schema.MetadataSchemaRepository;
 import org.fairdatateam.fairdatapoint.security.apikey.ApiKeyRepository;
 import org.fairdatateam.fairdatapoint.security.membership.MembershipRepository;
 import org.fairdatateam.fairdatapoint.settings.SettingsService;
-import org.bson.Document;
 import org.eclipse.rdf4j.model.Statement;
 import org.eclipse.rdf4j.repository.Repository;
 import org.eclipse.rdf4j.repository.RepositoryConnection;
 import org.eclipse.rdf4j.repository.RepositoryException;
 import org.fairdatateam.fairdatapoint.user.UserRepository;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.fairdatateam.security.acls.dao.AclRepository;
-import org.springframework.security.acls.model.AclCache;
+import org.fairdatateam.fairdatapoint.security.acl.StoreAclService;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -60,10 +56,7 @@ import static org.fairdatateam.fairdatapoint.common.util.ValueFactoryHelper.i;
 @RequiredArgsConstructor
 public class ResetService {
 
-    private final AclCache aclCache;
-
-    /** @noinspection SpringJavaInjectionPointsAutowiringInspection (bean is created in external dependency) */
-    private final AclRepository aclRepository;
+    private final StoreAclService aclService;
 
     private final ApiKeyRepository apiKeyRepository;
 
@@ -76,8 +69,6 @@ public class ResetService {
     private final MetadataStateRepository metadataStateRepository;
 
     private final MetadataSchemaRepository metadataSchemaRepository;
-
-    private final MongoTemplate mongoTemplate;
 
     @Qualifier("persistentUrl")
     private final String persistentUrl;
@@ -123,6 +114,21 @@ public class ResetService {
         resourceDefinitionTargetClassesCache.computeCache();
     }
 
+    /**
+     * First start on an empty application store: the defaults a factory reset writes for users, memberships and
+     * resource definitions, which on MongoDB the Mongock migrations created. The root metadata itself is created by
+     * the triplestore migrations; settings fall back to their defaults until changed.
+     */
+    public void seedEmptyStore() throws Exception {
+        log.info("Writing factory defaults to the empty application store");
+        restoreDefaultUsers();
+        restoreDefaultMemberships();
+        restoreDefaultMetadataSchemas();
+        restoreDefaultResourceDefinitions();
+        resourceDefinitionCache.computeCache();
+        resourceDefinitionTargetClassesCache.computeCache();
+    }
+
     private void clearApiKeys() {
         log.debug("Clearing API keys");
         apiKeyRepository.deleteAll();
@@ -131,9 +137,8 @@ public class ResetService {
     private void clearMemberships() {
         log.debug("Clearing memberships");
         membershipRepository.deleteAll();
-        log.debug("Clearing ACL cache");
-        aclRepository.deleteAll();
-        aclCache.clearCache();
+        log.debug("Clearing ACLs");
+        aclService.deleteAll();
     }
 
     private void clearUsers() {
@@ -172,9 +177,7 @@ public class ResetService {
         membershipRepository.save(FactoryDefaults.MEMBERSHIP_OWNER);
         membershipRepository.save(FactoryDefaults.MEMBERSHIP_DATA_PROVIDER);
 
-        final MongoCollection<Document> aclCol =
-                mongoTemplate.getCollection("ACL");
-        aclCol.insertOne(FactoryDefaults.aclRepository(persistentUrl));
+        FactoryDefaults.grantRootOwner(aclService, persistentUrl);
     }
 
     private void restoreDefaultMetadata() {

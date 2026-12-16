@@ -29,8 +29,7 @@ import lombok.NoArgsConstructor;
 import org.fairdatateam.fairdatapoint.common.storage.StoredReference;
 import org.fairdatateam.fairdatapoint.index.entry.IndexEntry;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.DBRef;
-import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.keyvalue.annotation.KeySpace;
 import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.Instant;
@@ -39,7 +38,7 @@ import java.util.UUID;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Document(collection = "event")
+@KeySpace("event")
 public class Event {
     @Id
     private String id;
@@ -50,10 +49,8 @@ public class Event {
     @NotNull
     private Integer version;
 
-    @DBRef
     @StoredReference
     private Event triggeredBy;
-    @DBRef
     @StoredReference
     private IndexEntry relatedTo;
 

@@ -25,12 +25,12 @@ package org.fairdatateam.fairdatapoint.resource;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.keyvalue.annotation.KeySpace;
 
 import java.util.ArrayList;
 import java.util.List;
 
-@Document
+@KeySpace("resourceDefinition")
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter

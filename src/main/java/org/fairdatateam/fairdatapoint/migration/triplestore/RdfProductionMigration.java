@@ -20,21 +20,10 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-package org.fairdatateam.fairdatapoint.migration.mongodb.production;
+package org.fairdatateam.fairdatapoint.migration.triplestore;
 
-import com.github.cloudyrock.mongock.ChangeLog;
-import com.github.cloudyrock.mongock.ChangeSet;
-import com.mongodb.client.MongoDatabase;
-import org.fairdatateam.fairdatapoint.Profiles;
-import org.springframework.context.annotation.Profile;
+/** A triplestore migration, run once by {@link RdfProductionMigrationRunner}. */
+public interface RdfProductionMigration {
 
-@ChangeLog(order = "0007")
-@Profile(Profiles.PRODUCTION)
-public class Migration_0007_RemoveMongobee {
-
-    @ChangeSet(order = "0007", id = "Migration_0007_RemoveMongobee", author = "migrationBot")
-    public void run(MongoDatabase database) {
-        database.getCollection("dbchangelog").drop();
-        database.getCollection("mongobeelock").drop();
-    }
+    void runMigration();
 }

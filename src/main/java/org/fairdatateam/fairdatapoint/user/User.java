@@ -24,9 +24,9 @@ package org.fairdatateam.fairdatapoint.user;
 
 import lombok.*;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.keyvalue.annotation.KeySpace;
 
-@Document
+@KeySpace("user")
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter

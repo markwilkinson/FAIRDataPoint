@@ -22,6 +22,7 @@
  */
 package org.fairdatateam.fairdatapoint.common.storage;
 
+import org.springframework.data.keyvalue.annotation.KeySpace;
 import org.springframework.data.keyvalue.core.AbstractKeyValueAdapter;
 import org.springframework.data.keyvalue.core.ForwardingCloseableIterator;
 import org.springframework.data.util.CloseableIterator;
@@ -67,9 +68,8 @@ public class JsonKeyValueAdapter extends AbstractKeyValueAdapter {
         }
     }
 
-    /** Default KeyValue keyspaces are class names. */
     private Object resolve(Class<?> type, String id) {
-        return get(id, type.getName());
+        return get(id, type.getAnnotation(KeySpace.class).value());
     }
 
     @Override

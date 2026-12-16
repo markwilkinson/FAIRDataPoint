@@ -54,13 +54,10 @@
         <maven.compiler.release>25</maven.compiler.release>
 
         <!-- Project related -->
-        <spring-rdf-migration.version>2.0.1</spring-rdf-migration.version>
         <rdf-resource-resolver.version>0.2.2</rdf-resource-resolver.version>
-        <spring-security-acl-mongodb.version>6.0.5</spring-security-acl-mongodb.version>
 
         <!-- Core -->
         <springdoc-openapi-starter-webmvc-ui.version>3.2.1</springdoc-openapi-starter-webmvc-ui.version>
-        <mongock-bom.version>5.5.1</mongock-bom.version>
         <rdf4j-bom.version>6.1.0</rdf4j-bom.version>
         <jjwt-api.version>0.13.0</jjwt-api.version>
 
@@ -71,7 +68,6 @@
         <tomcat.version>11.0.29</tomcat.version>
 
         <!-- Transitive dependency override (todo: remove when #937 is fixed) -->
-        <plexus-utils.version>3.6.2</plexus-utils.version>
         <lz4-java.version>1.11.4</lz4-java.version>
 
         <!-- Plugins -->
@@ -107,25 +103,12 @@
                 <scope>import</scope>
             </dependency>
             <dependency>
-                <groupId>io.mongock</groupId>
-                <artifactId>mongock-bom</artifactId>
-                <version>${mongock-bom.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-            <dependency>
                 <!-- https://rdf4j.org/documentation/tutorials/maven-eclipse-project/ -->
                 <groupId>org.eclipse.rdf4j</groupId>
                 <artifactId>rdf4j-bom</artifactId>
                 <version>${rdf4j-bom.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
-            </dependency>
-            <dependency>
-                <!-- override transitive dependency mongock -> maven-artifact (todo: remove when #937 is fixed) -->
-                <groupId>org.codehaus.plexus</groupId>
-                <artifactId>plexus-utils</artifactId>
-                <version>${plexus-utils.version}</version>
             </dependency>
             <dependency>
                 <!-- override transitive dependency rdf4j-collection-factory-mapdb3 -> mapdb -> lz4-java
@@ -144,11 +127,6 @@
         <!-- ////////////////// -->
         <dependency>
             <groupId>org.fairdatateam.rdf</groupId>
-            <artifactId>spring-rdf-migration</artifactId>
-            <version>${spring-rdf-migration.version}</version>
-        </dependency>
-        <dependency>
-            <groupId>org.fairdatateam.rdf</groupId>
             <artifactId>rdf-resource-resolver-core</artifactId>
             <version>${rdf-resource-resolver.version}</version>
             <exclusions>
@@ -165,9 +143,9 @@
             <version>${rdf-resource-resolver.version}</version>
         </dependency>
         <dependency>
-            <groupId>org.fairdatateam.security</groupId>
-            <artifactId>spring-security-acl-mongodb</artifactId>
-            <version>${spring-security-acl-mongodb.version}</version>
+            <!-- fork: Spring Security's standard JDBC ACLs, stored in Virtuoso SQL (Mongo-free FDP) -->
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-acl</artifactId>
         </dependency>
 
         <!-- ////////////////// -->
@@ -197,27 +175,25 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-log4j2</artifactId>
         </dependency>
+        <!-- fork: application data in a separate Virtuoso over SQL/JDBC instead of MongoDB (Mongo-free FDP) -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-mongodb</artifactId>
+            <artifactId>spring-boot-starter-jdbc</artifactId>
         </dependency>
-        <!-- fork: derived query methods over a non-Mongo document store (Mongo-free FDP) -->
+        <dependency>
+            <!-- Spring Data web support (Pageable arguments, spring.data.web.*); came with the Mongo starter before -->
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-data-commons</artifactId>
+        </dependency>
         <dependency>
             <groupId>org.springframework.data</groupId>
             <artifactId>spring-data-keyvalue</artifactId>
         </dependency>
         <dependency>
-            <!-- fork: Spring Security ACL tables in Virtuoso SQL (Mongo-free FDP); GPLv2 with OpenLink's
-                 client-driver exemption, so use it unmodified -->
+            <!-- GPLv2 with OpenLink's client-driver exemption (LICENSE.md in Virtuoso): use it unmodified -->
             <groupId>com.openlinksw</groupId>
             <artifactId>virtjdbc4_3</artifactId>
             <version>3.123</version>
-            <scope>test</scope>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-mongodb-test</artifactId>
-            <scope>test</scope>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -264,19 +240,6 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- ////////////////// -->
-        <!--   Mongock          -->
-        <!-- ////////////////// -->
-
-        <!-- mongock versions are managed via mongock-bom -->
-        <dependency>
-            <groupId>io.mongock</groupId>
-            <artifactId>mongock-springboot</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>io.mongock</groupId>
-            <artifactId>mongodb-springdata-v4-driver</artifactId>
-        </dependency>
 
         <!-- ////////////////// -->
         <!--   Core             -->

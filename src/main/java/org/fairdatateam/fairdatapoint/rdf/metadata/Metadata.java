@@ -24,12 +24,12 @@ package org.fairdatateam.fairdatapoint.rdf.metadata;
 
 import lombok.*;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.keyvalue.annotation.KeySpace;
 
 /**
  * Captures the publication state of a metadata resource
  */
-@Document
+@KeySpace("metadata")
 @NoArgsConstructor
 @AllArgsConstructor
 @Getter

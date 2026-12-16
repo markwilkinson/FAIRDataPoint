@@ -10,5 +10,7 @@ security:
       secret-key: ${FDP_JWT_SECRET_KEY:development-only-jwt-secret-do-not-use-in-production}
 
 spring:
-  mongodb:
-    uri: mongodb://localhost:27017/fdp-dev
+  datasource:
+    url: jdbc:virtuoso://localhost:1111
+    username: dba
+    password: ${FDP_STORE_PASSWORD:dba}

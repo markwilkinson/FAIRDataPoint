@@ -25,12 +25,13 @@ package org.fairdatateam.fairdatapoint.migration.triplestore.development;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import org.fairdatateam.fairdatapoint.Profiles;
+import org.fairdatateam.fairdatapoint.reset.StoreSeeder;
 import org.springframework.context.annotation.DependsOn;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
 @Service
-@DependsOn("mongockRunner")
+@DependsOn(StoreSeeder.BEAN)
 @Profile(Profiles.NON_PRODUCTION)
 @RequiredArgsConstructor
 public class RdfDevelopmentMigrationRunner {

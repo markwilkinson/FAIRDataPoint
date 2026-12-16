@@ -22,6 +22,7 @@
  */
 package org.fairdatateam.fairdatapoint.reset;
 
+import org.fairdatateam.fairdatapoint.security.acl.StoreAclService;
 import org.fairdatateam.fairdatapoint.security.membership.Membership;
 import org.fairdatateam.fairdatapoint.security.membership.MembershipPermission;
 import org.fairdatateam.fairdatapoint.rdf.metadata.Metadata;
@@ -38,12 +39,12 @@ import org.fairdatateam.fairdatapoint.rdf.vocabulary.DATACITE;
 import org.fairdatateam.fairdatapoint.rdf.vocabulary.DCAT3;
 import org.fairdatateam.fairdatapoint.rdf.vocabulary.FDP;
 import org.fairdatateam.fairdatapoint.rdf.vocabulary.R3D;
-import org.bson.BasicBSONObject;
-import org.bson.Document;
-import org.bson.types.BasicBSONList;
 import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.Statement;
 import org.eclipse.rdf4j.model.vocabulary.*;
+import org.springframework.security.acls.domain.BasePermission;
+import org.springframework.security.acls.domain.ObjectIdentityImpl;
+import org.springframework.security.acls.model.Permission;
 
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
@@ -60,11 +61,6 @@ public class FactoryDefaults {
     public static final String FDP_DESCRIPTION = """
             The FAIR Data Point (FDP) uses the Resource Description Framework (RDF) and Data Catalog Vocabulary (DCAT)
             to publish metadata about digital resources on the semantic web, following the FAIR principles.""";
-    public static final String FIELD_SID = "sid";
-    public static final String FIELD_PERM = "permission";
-    public static final String FIELD_GRANT = "granting";
-    public static final String FIELD_AUDIT_FAILURE = "auditFailure";
-    public static final String FIELD_AUDIT_SUCCESS = "auditSuccess";
     public static final String DEFAULT_FDP_TITLE = "My FAIR Data Point";
     public static final String DEFAULT_PUBLISHER = "Default Publisher";
     public static final String SUFFIX_IDENTIFIER = "#identifier";
@@ -100,6 +96,10 @@ public class FactoryDefaults {
     public static final int MASK_C = 4;
     public static final int MASK_D = 8;
     public static final int MASK_A = 16;
+
+    /** What the default admin may do on the root FDP metadata; the admin also owns it. */
+    public static final List<Permission> ROOT_OWNER_PERMISSIONS = List.of(
+            BasePermission.WRITE, BasePermission.CREATE, BasePermission.DELETE, BasePermission.ADMINISTRATION);
 
     public static final Membership MEMBERSHIP_OWNER = Membership.builder()
             .uuid(KnownUUIDs.MEMBERSHIP_OWNER_UUID)
@@ -392,47 +392,10 @@ public class FactoryDefaults {
     }
 
     // Repository ACL
-    public static Document aclRepository(String persistentUrl) {
-        final BasicBSONObject owner = new BasicBSONObject()
-                .append("name", USER_ALBERT.getUuid())
-                .append("isPrincipal", true);
-        final Document acl = new Document();
-        acl.append("className", "org.fairdatateam.fairdatapoint.rdf.metadata.Metadata");
-        acl.append("instanceId", persistentUrl);
-        acl.append("owner", owner);
-        acl.append("inheritPermissions", true);
-        final BasicBSONList permissions = new BasicBSONList();
-        permissions.add(
-                new Document()
-                        .append(FIELD_SID, owner)
-                        .append(FIELD_PERM, MASK_W)
-                        .append(FIELD_GRANT, true)
-                        .append(FIELD_AUDIT_FAILURE, false)
-                        .append(FIELD_AUDIT_SUCCESS, false));
-        permissions.add(
-                new Document()
-                        .append(FIELD_SID, owner)
-                        .append(FIELD_PERM, MASK_C)
-                        .append(FIELD_GRANT, true)
-                        .append(FIELD_AUDIT_FAILURE, false)
-                        .append(FIELD_AUDIT_SUCCESS, false));
-        permissions.add(
-                new Document()
-                        .append(FIELD_SID, owner)
-                        .append(FIELD_PERM, MASK_D)
-                        .append(FIELD_GRANT, true)
-                        .append(FIELD_AUDIT_FAILURE, false)
-                        .append(FIELD_AUDIT_SUCCESS, false));
-        permissions.add(
-                new Document()
-                        .append(FIELD_SID, owner)
-                        .append(FIELD_PERM, MASK_A)
-                        .append(FIELD_GRANT, true)
-                        .append(FIELD_AUDIT_FAILURE, false)
-                        .append(FIELD_AUDIT_SUCCESS, false));
-        acl.append("permissions", permissions);
-        acl.append("_class", "org.fairdatateam.security.acls.domain.MongoAcl");
-        return acl;
+    /** Gives the default admin ownership of the root FDP metadata. */
+    public static void grantRootOwner(StoreAclService aclService, String persistentUrl) {
+        aclService.grantAsOwner(new ObjectIdentityImpl(Metadata.class, persistentUrl), USER_ALBERT.getUuid(),
+                ROOT_OWNER_PERMISSIONS);
     }
 
     // Repository RDF statements

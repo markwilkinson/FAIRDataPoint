@@ -22,20 +22,18 @@
  */
 package org.fairdatateam.fairdatapoint.migration.triplestore.production;
 
-import com.mongodb.client.MongoCollection;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.fairdatateam.fairdatapoint.rdf.metadata.MetadataProperties;
 import org.fairdatateam.fairdatapoint.reset.FactoryDefaults;
-import org.fairdatateam.rdf.migration.entity.RdfMigrationAnnotation;
-import org.fairdatateam.rdf.migration.runner.RdfProductionMigration;
-import org.bson.Document;
+import org.fairdatateam.fairdatapoint.security.acl.StoreAclService;
+import org.fairdatateam.fairdatapoint.migration.triplestore.RdfMigrationAnnotation;
+import org.fairdatateam.fairdatapoint.migration.triplestore.RdfProductionMigration;
 import org.eclipse.rdf4j.model.Statement;
 import org.eclipse.rdf4j.repository.Repository;
 import org.eclipse.rdf4j.repository.RepositoryConnection;
 import org.eclipse.rdf4j.repository.RepositoryException;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -56,7 +54,7 @@ public class Rdf_Migration_0001_Init implements RdfProductionMigration {
 
     private final MetadataProperties metadataProperties;
 
-    private final MongoTemplate mongoTemplate;
+    private final StoreAclService aclService;
 
     public void runMigration() {
         createRepositoryInTripleStore();
@@ -79,12 +77,7 @@ public class Rdf_Migration_0001_Init implements RdfProductionMigration {
     }
 
     private void storePermissionForRepository() {
-        final MongoCollection<Document> aclCol = mongoTemplate.getCollection("ACL");
-        aclCol.insertOne(repositoryPermission());
-    }
-
-    private Document repositoryPermission() {
-        return FactoryDefaults.aclRepository(persistentUrl);
+        FactoryDefaults.grantRootOwner(aclService, persistentUrl);
     }
 
 }

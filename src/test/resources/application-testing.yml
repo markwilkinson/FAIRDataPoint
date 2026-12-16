@@ -7,8 +7,10 @@ server:
   port: 8088
 
 spring:
-  mongodb:
-    uri: mongodb://localhost:27017/fdp-test
+  datasource:
+    url: jdbc:virtuoso://localhost:1111
+    username: dba
+    password: ${FDP_STORE_PASSWORD:dba}
   http:
     clients:
       # increase timeout to prevent issues on github runners

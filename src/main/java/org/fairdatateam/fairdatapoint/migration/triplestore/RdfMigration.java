@@ -20,34 +20,43 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-package org.fairdatateam.fairdatapoint.migration.mongodb.production;
+package org.fairdatateam.fairdatapoint.migration.triplestore;
 
-import com.github.cloudyrock.mongock.ChangeLog;
-import com.github.cloudyrock.mongock.ChangeSet;
-import com.mongodb.client.MongoCollection;
-import com.mongodb.client.MongoDatabase;
-import com.mongodb.client.model.Filters;
-import com.mongodb.client.model.Updates;
-import org.fairdatateam.fairdatapoint.Profiles;
-import org.bson.Document;
-import org.springframework.context.annotation.Profile;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.keyvalue.annotation.KeySpace;
 
-@ChangeLog(order = "0006")
-@Profile(Profiles.PRODUCTION)
-public class Migration_0006_ShapesSharing {
+import java.time.LocalDateTime;
 
-    private static final String FIELD_PUBLISHED = "published";
+/**
+ * Record of a triplestore migration that has run. Same keyspace and fields as the rdfMigration collection in
+ * MongoDB, so a site's existing records carry over and migrations do not run twice on its metadata.
+ */
+@KeySpace("rdfMigration")
+@NoArgsConstructor
+@AllArgsConstructor
+@Getter
+@Setter
+public class RdfMigration {
 
-    @ChangeSet(order = "0006", id = "Migration_0006_ShapesSharing", author = "migrationBot")
-    public void run(MongoDatabase database) {
-        addShapeDefinitions(database);
-    }
+    @Id
+    private String id;
 
-    private void addShapeDefinitions(MongoDatabase database) {
-        final MongoCollection<Document> shapeCol = database.getCollection("shape");
-        shapeCol.updateMany(
-                Filters.exists(FIELD_PUBLISHED, false),
-                Updates.set(FIELD_PUBLISHED, false)
-        );
+    private Integer number;
+
+    private String name;
+
+    private String description;
+
+    private LocalDateTime createdAt;
+
+    public RdfMigration(Integer number, String name, String description) {
+        this.number = number;
+        this.name = name;
+        this.description = description;
+        this.createdAt = LocalDateTime.now();
     }
 }

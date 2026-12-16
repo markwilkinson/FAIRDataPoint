@@ -28,10 +28,9 @@ import org.fairdatateam.fairdatapoint.common.error.ValidationException;
 import org.fairdatateam.fairdatapoint.user.User;
 import org.fairdatateam.fairdatapoint.user.UserRole;
 import org.fairdatateam.fairdatapoint.security.CurrentUserProvider;
+import org.fairdatateam.fairdatapoint.security.acl.StoreAclService;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.fairdatateam.security.acls.dao.AclRepository;
 import org.springframework.security.acls.domain.BasePermission;
-import org.fairdatateam.security.acls.domain.MongoAcl;
 import org.springframework.security.acls.domain.ObjectIdentityImpl;
 import org.springframework.security.acls.domain.PrincipalSid;
 import org.springframework.security.acls.model.*;
@@ -45,18 +44,13 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class MemberService {
 
-    private final AclCache aclCache;
-
-    /** @noinspection SpringJavaInjectionPointsAutowiringInspection (bean is created in external dependency) */
-    private final AclRepository aclRepository;
-
     private final CurrentUserProvider currentUserProvider;
 
     private final MemberMapper memberMapper;
 
     private final MembershipRepository membershipRepository;
 
-    private final MutableAclService aclService;
+    private final StoreAclService aclService;
 
     private final PermissionService permissionService;
 
@@ -185,13 +179,7 @@ public class MemberService {
     }
 
     public <T> void deleteMembers(User user) {
-        final List<MongoAcl> acls = aclRepository.findAll();
-        for (MongoAcl acl : acls) {
-            acl.getPermissions()
-                    .removeIf(permission -> permission.getSid().getName().equals(user.getUuid()));
-            aclRepository.save(acl);
-        }
-        aclCache.clearCache();
+        aclService.deleteEntriesOf(user.getUuid());
     }
 
     @PreAuthorize("hasPermission(#entityId, #entityType.getName(), 'WRITE') or hasRole('ADMIN')")
