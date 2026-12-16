@@ -82,7 +82,7 @@ public class Rdf_Migration_0003_FDPO implements RdfProductionMigration {
             while (queryResult.hasNext()) {
                 final Statement st = queryResult.next();
                 log.warn(MSG_REMOVE, st.getSubject(), st.getPredicate(), st.getObject());
-                conn.remove(st);
+                MigrationStatements.remove(conn, st);
             }
         }
         catch (RepositoryException exception) {
@@ -102,7 +102,7 @@ public class Rdf_Migration_0003_FDPO implements RdfProductionMigration {
                     conn.add(s(st.getSubject(), RDF.TYPE, type, st.getSubject()));
                 }
                 log.debug(MSG_REMOVE, st.getSubject(), st.getPredicate(), st.getObject());
-                conn.remove(st);
+                MigrationStatements.remove(conn, st);
             }
         }
         catch (RepositoryException exception) {
@@ -119,7 +119,7 @@ public class Rdf_Migration_0003_FDPO implements RdfProductionMigration {
                 log.debug(MSG_ADD, st.getSubject(), FDP.METADATAIDENTIFIER, st.getObject());
                 conn.add(s(st.getSubject(), FDP.METADATAIDENTIFIER, st.getObject(), st.getSubject()));
                 log.debug(MSG_REMOVE, st.getSubject(), st.getPredicate(), st.getObject());
-                conn.remove(st);
+                MigrationStatements.remove(conn, st);
             }
             queryResult = conn.getStatements(null, OLD_METADATA_ISSUED, null);
             while (queryResult.hasNext()) {
@@ -127,7 +127,7 @@ public class Rdf_Migration_0003_FDPO implements RdfProductionMigration {
                 log.debug(MSG_ADD, st.getSubject(), FDP.METADATAISSUED, st.getObject());
                 conn.add(s(st.getSubject(), FDP.METADATAISSUED, st.getObject(), st.getSubject()));
                 log.debug(MSG_REMOVE, st.getSubject(), st.getPredicate(), st.getObject());
-                conn.remove(st);
+                MigrationStatements.remove(conn, st);
             }
             queryResult = conn.getStatements(null, OLD_METADATA_MODIFIED, null);
             while (queryResult.hasNext()) {
@@ -135,7 +135,7 @@ public class Rdf_Migration_0003_FDPO implements RdfProductionMigration {
                 log.debug(MSG_ADD, st.getSubject(), FDP.METADATAMODIFIED, st.getObject());
                 conn.add(s(st.getSubject(), FDP.METADATAMODIFIED, st.getObject(), st.getSubject()));
                 log.debug(MSG_REMOVE, st.getSubject(), st.getPredicate(), st.getObject());
-                conn.remove(st);
+                MigrationStatements.remove(conn, st);
             }
         }
         catch (RepositoryException exception) {
@@ -152,7 +152,7 @@ public class Rdf_Migration_0003_FDPO implements RdfProductionMigration {
                 log.debug(MSG_ADD, st.getSubject(), FDP.METADATACATALOG, st.getObject());
                 conn.add(s(st.getSubject(), FDP.METADATACATALOG, st.getObject(), st.getSubject()));
                 log.debug(MSG_REMOVE, st.getSubject(), st.getPredicate(), st.getObject());
-                conn.remove(st);
+                MigrationStatements.remove(conn, st);
             }
         }
         catch (RepositoryException exception) {
