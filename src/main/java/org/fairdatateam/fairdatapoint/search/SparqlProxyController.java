@@ -30,14 +30,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 
 import lombok.extern.slf4j.Slf4j;
-import org.eclipse.rdf4j.repository.Repository;
-import org.eclipse.rdf4j.repository.http.HTTPRepository;
-import org.eclipse.rdf4j.repository.sparql.SPARQLRepository;
 import org.fairdatateam.fairdatapoint.common.error.ResourceNotFoundException;
 import org.hibernate.validator.constraints.URL;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.*;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
@@ -84,6 +80,12 @@ public class SparqlProxyController {
 
     private final SparqlProxyCleaningService cleaningService;
 
+    // fork: target, HTTP client and Virtuoso specifics live in SparqlProxyBackend; the endpoint is public and
+    // rate-limited, and what anonymous callers can read is enforced by the triple store (see SparqlProxyProperties)
+    private final SparqlProxyBackend backend;
+
+    private final SparqlProxyRateLimiter rateLimiter;
+
     private final RestClient restClient;
 
     private String sparqlEndpointUrl;
@@ -92,17 +94,25 @@ public class SparqlProxyController {
      * Constructor
      */
     public SparqlProxyController(
-            Repository repository, SparqlProxyCleaningService cleaningService, RestClient.Builder restClientBuilder
+            SparqlProxyCleaningService cleaningService,
+            SparqlProxyBackend backend,
+            SparqlProxyRateLimiter rateLimiter
     ) {
         this.cleaningService = cleaningService;
-        this.restClient = restClientBuilder.build();
-        // todo: simplify as part of #824
-        if (repository instanceof SPARQLRepository sparqlRepository) {
-            this.sparqlEndpointUrl = sparqlRepository.toString();
-        }
-        else if (repository instanceof HTTPRepository httpRepository) {
-            this.sparqlEndpointUrl = httpRepository.getRepositoryURL();
-        }
+        this.backend = backend;
+        this.rateLimiter = rateLimiter;
+        this.restClient = backend.getRestClient();
+        this.sparqlEndpointUrl = backend.getEndpointUrl();
+    }
+
+    /**
+     * Fork: common checks before forwarding; returns the query to forward (possibly rewritten).
+     */
+    private String checkAndPrepare(HttpServletRequest request, String query) {
+        abortIfSparqlEndpointUnavailable();
+        rateLimiter.check(request.getRemoteAddr());
+        SparqlQueryValidator.validate(query);
+        return PublicSparqlQueryGuard.check(query);
     }
 
     /**
@@ -118,7 +128,6 @@ public class SparqlProxyController {
      * Handles GET requests with queries in URL parameters.
      */
     @Operation(description = DESCRIPTION_EXPERIMENTAL)
-    @PreAuthorize("isAuthenticated()")
     @GetMapping("/search/sparql")
     public ResponseEntity<byte[]> proxySparqlEndpointGet(
             HttpServletRequest request,
@@ -127,32 +136,34 @@ public class SparqlProxyController {
             @RequestParam(name = PARAM_DEFAULT_GRAPH_URI, required = false) List<@URL String> defaultGraphUri,
             @RequestParam(name = PARAM_NAMED_GRAPH_URI, required = false) List<@URL String> namedGraphUri
     ) {
-        abortIfSparqlEndpointUnavailable();
-        SparqlQueryValidator.validate(query);
+        final String forwardedQuery = checkAndPrepare(request, query);
         // add query parameters
-        final URI uriWithQuery = UriComponentsBuilder
+        final UriComponentsBuilder uriBuilder = UriComponentsBuilder
                 .fromUriString(sparqlEndpointUrl)
                 // the query is automatically encoded because it contains illegal characters, but the uris are not
-                .queryParam(PARAM_QUERY, query)
+                .queryParam(PARAM_QUERY, forwardedQuery)
                 .queryParamIfPresent(PARAM_DEFAULT_GRAPH_URI, Optional.ofNullable(defaultGraphUri))
-                .queryParamIfPresent(PARAM_NAMED_GRAPH_URI, Optional.ofNullable(namedGraphUri))
+                .queryParamIfPresent(PARAM_NAMED_GRAPH_URI, Optional.ofNullable(namedGraphUri));
+        backend.extraParameters().forEach(uriBuilder::queryParam);
+        final URI uriWithQuery = uriBuilder
                 .build()
                 // convert to URI (instead of String) to prevent RestClient from trying to do template expansion
                 // on the sparql query, e.g. {?s ?p ?o}
                 .toUri();
         log.info("SPARQL URI query: {}", uriWithQuery);
         // send get request to backend sparql endpoint
-        return restClient.get()
-                .uri(uriWithQuery)
-                .headers(cleaningService.cleanRequestHeadersFactory(request, requestHeaders))
-                .exchange(cleaningService::cleanResponse);
+        return backend.forward(() -> {
+            return restClient.get()
+                    .uri(uriWithQuery)
+                    .headers(cleaningService.cleanRequestHeadersFactory(request, requestHeaders))
+                    .exchange(cleaningService::cleanResponse);
+        });
     }
 
     /**
      * Handles POST requests using form data (<code>"application/x-www-form-urlencoded"</code>).
      */
     @Operation(description = DESCRIPTION_EXPERIMENTAL)
-    @PreAuthorize("isAuthenticated()")
     @PostMapping(value = "/search/sparql", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public ResponseEntity<byte[]> proxySparqlEndpointPostForm(
             HttpServletRequest request,
@@ -162,8 +173,7 @@ public class SparqlProxyController {
             @RequestParam(name = PARAM_DEFAULT_GRAPH_URI, required = false) List<@URL String> defaultGraphUri,
             @RequestParam(name = PARAM_NAMED_GRAPH_URI, required = false) List<@URL String> namedGraphUri
     ) {
-        abortIfSparqlEndpointUnavailable();
-        SparqlQueryValidator.validate(query);
+        final String forwardedQuery = checkAndPrepare(request, query);
         // abort if request contains a SPARQL update attempt
         if (request.getParameter(PARAM_UPDATE) != null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, MESSAGE_UPDATE_DENIED);
@@ -172,28 +182,30 @@ public class SparqlProxyController {
         // However, this means we need to reconstruct the form data before we can forward it to the backend server.
         // (an alternative would be to use `@RequestBody MultiValueMap<String, String> sparqlForm`, combined with
         // custom validation, instead of the individual @RequestParam entries)
-        final Map<String, List<String>> sparqlForm = new HashMap<>(3);
-        sparqlForm.put(PARAM_QUERY, List.of(query));
+        final Map<String, List<String>> sparqlForm = new HashMap<>(4);
+        sparqlForm.put(PARAM_QUERY, List.of(forwardedQuery));
         if (defaultGraphUri != null && !defaultGraphUri.isEmpty()) {
             sparqlForm.put(PARAM_DEFAULT_GRAPH_URI, defaultGraphUri);
         }
         if (namedGraphUri != null && !namedGraphUri.isEmpty()) {
             sparqlForm.put(PARAM_NAMED_GRAPH_URI, namedGraphUri);
         }
+        backend.extraParameters().forEach((name, value) -> sparqlForm.put(name, List.of(value)));
         // post to backend sparql endpoint
         final URI uri = URI.create(sparqlEndpointUrl);
-        return restClient.post()
-                .uri(uri)
-                .headers(cleaningService.cleanRequestHeadersFactory(request, requestHeaders))
-                .body(MultiValueMap.fromMultiValue(sparqlForm))
-                .exchange(cleaningService::cleanResponse);
+        return backend.forward(() -> {
+            return restClient.post()
+                    .uri(uri)
+                    .headers(cleaningService.cleanRequestHeadersFactory(request, requestHeaders))
+                    .body(MultiValueMap.fromMultiValue(sparqlForm))
+                    .exchange(cleaningService::cleanResponse);
+        });
     }
 
     /**
      * Handles POST requests with raw sparql queries (<code>"application/sparql-query"</code>)
      */
     @Operation(description = DESCRIPTION_EXPERIMENTAL)
-    @PreAuthorize("isAuthenticated()")
     @PostMapping(value = "/search/sparql", consumes = MEDIA_TYPE_SPARQL_QUERY)
     public ResponseEntity<byte[]> proxySparqlEndpointPostRaw(
             HttpServletRequest request,
@@ -204,19 +216,21 @@ public class SparqlProxyController {
             @RequestParam(name = PARAM_DEFAULT_GRAPH_URI, required = false) List<@URL String> defaultGraphUri,
             @RequestParam(name = PARAM_NAMED_GRAPH_URI, required = false) List<@URL String> namedGraphUri
     ) {
-        abortIfSparqlEndpointUnavailable();
-        SparqlQueryValidator.validate(query);
+        final String forwardedQuery = checkAndPrepare(request, query);
         // add query parameters if present
-        final URI uriWithQuery = UriComponentsBuilder
+        final UriComponentsBuilder uriBuilder = UriComponentsBuilder
                 .fromUriString(sparqlEndpointUrl)
                 .queryParamIfPresent(PARAM_DEFAULT_GRAPH_URI, Optional.ofNullable(defaultGraphUri))
-                .queryParamIfPresent(PARAM_NAMED_GRAPH_URI, Optional.ofNullable(namedGraphUri))
-                .build().toUri();
+                .queryParamIfPresent(PARAM_NAMED_GRAPH_URI, Optional.ofNullable(namedGraphUri));
+        backend.extraParameters().forEach(uriBuilder::queryParam);
+        final URI uriWithQuery = uriBuilder.build().toUri();
         // post to backend sparql endpoint
-        return restClient.post()
-                .uri(uriWithQuery)
-                .headers(cleaningService.cleanRequestHeadersFactory(request, requestHeaders))
-                .body(query)
-                .exchange(cleaningService::cleanResponse);
+        return backend.forward(() -> {
+            return restClient.post()
+                    .uri(uriWithQuery)
+                    .headers(cleaningService.cleanRequestHeadersFactory(request, requestHeaders))
+                    .body(forwardedQuery)
+                    .exchange(cleaningService::cleanResponse);
+        });
     }
 }

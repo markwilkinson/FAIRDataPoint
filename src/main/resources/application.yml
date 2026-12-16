@@ -80,6 +80,16 @@ repository:
     username: ${FDP_TRIPLE_STORE_USERNAME:dba}
     password: ${FDP_TRIPLE_STORE_PASSWORD:password}
 
+# Public SPARQL endpoint /search/sparql (fork). Switch it on with `instance.sparqlProxyEnabled: true`. It is open to
+# anonymous callers, rate-limited per client IP, and time-limited per query. On Virtuoso it logs in as a dedicated
+# read-only account that the FDP creates and that can read only the graphs of PUBLISHED metadata; it stays
+# unavailable until public-password is set, and never uses the FDP's own Virtuoso account.
+sparql-proxy:
+  timeout: ${FDP_SPARQL_PROXY_TIMEOUT:30s}
+  requests-per-minute: ${FDP_SPARQL_PROXY_REQUESTS_PER_MINUTE:20}
+  public-username: ${FDP_SPARQL_PROXY_PUBLIC_USERNAME:fdp_public}
+  public-password: ${FDP_SPARQL_PROXY_PUBLIC_PASSWORD:}
+
 metadataProperties:
   language: ${FDP_METADATA_LANGUAGE:http://id.loc.gov/vocabulary/iso639-1/en}
   license: ${FDP_METADATA_LICENSE:http://purl.org/NET/rdflicense/cc-zero1.0}

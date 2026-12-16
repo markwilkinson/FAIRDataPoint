@@ -31,6 +31,7 @@ import org.fairdatateam.fairdatapoint.resource.ResourceDefinition;
 import org.fairdatateam.fairdatapoint.resource.ContainerDefinition;
 import org.eclipse.rdf4j.model.IRI;
 import org.eclipse.rdf4j.model.Model;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
@@ -53,6 +54,15 @@ public class MetadataStateService {
     private final MetadataStateRepository metadataStateRepository;
 
     private final MetadataStateValidator metadataStateValidator;
+
+    // fork: keeps the public SPARQL proxy's read access in step with publication (see MetadataStateListener)
+    private final ObjectProvider<MetadataStateListener> stateListeners;
+
+    private void notifyStateListeners(Metadata metadata) {
+        stateListeners.orderedStream().forEach(
+                listener -> listener.onStateRecorded(metadata.getUri(), metadata.getState())
+        );
+    }
 
     public Metadata get(IRI metadataUri) {
         final Optional<Metadata> oMetadata = metadataStateRepository.findByUri(metadataUri.stringValue());
@@ -100,6 +110,7 @@ public class MetadataStateService {
     public void initState(IRI metadataUri) {
         final Metadata metadata = new Metadata(null, metadataUri.stringValue(), MetadataState.DRAFT);
         metadataStateRepository.save(metadata);
+        notifyStateListeners(metadata);
     }
 
     @PreAuthorize("""
@@ -121,6 +132,7 @@ public class MetadataStateService {
         // 3. Update
         metadata.setState(reqDto.getCurrent());
         metadataStateRepository.save(metadata);
+        notifyStateListeners(metadata);
     }
 
 }

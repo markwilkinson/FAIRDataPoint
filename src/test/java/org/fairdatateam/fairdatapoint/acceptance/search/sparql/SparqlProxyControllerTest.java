@@ -26,6 +26,7 @@ import org.fairdatateam.fairdatapoint.Profiles;
 import org.fairdatateam.fairdatapoint.index.entry.HarvesterService;
 import org.fairdatateam.fairdatapoint.index.event.MetadataRetrievalService;
 import org.fairdatateam.fairdatapoint.ping.PingService;
+import org.fairdatateam.fairdatapoint.search.PublicSparqlQueryGuard;
 import org.fairdatateam.fairdatapoint.search.SparqlProxyController;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -63,7 +64,8 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 @ActiveProfiles(Profiles.TESTING)
 @AutoConfigureMockMvc
 @AutoConfigureMockRestServiceServer
-@SpringBootTest(properties = { "instance.sparqlProxyEnabled=true" })
+// rate limiting has its own unit test; keep it out of the way here
+@SpringBootTest(properties = { "instance.sparqlProxyEnabled=true", "sparql-proxy.requests-per-minute=0" })
 @WithMockUser
 public class SparqlProxyControllerTest {
 
@@ -119,9 +121,18 @@ public class SparqlProxyControllerTest {
         ReflectionTestUtils.setField(sparqlProxyController, "sparqlEndpointUrl", TEST_SPARQL_ENDPOINT_URL);
     }
 
+    /**
+     * Fork: the endpoint is public. What anonymous callers can read is enforced by the triple store (on Virtuoso,
+     * a read-only account that can only see PUBLISHED graphs), not by requiring a login.
+     */
     @Test
     @WithAnonymousUser
-    public void unauthenticatedRequestsAreDeniedWithoutContactingRemoteSparqlServer() {
+    public void unauthenticatedRequestsAreForwarded() {
+        this.mockBackendSparqlServer
+                .expect(requestTo(startsWith(TEST_SPARQL_ENDPOINT_URL)))
+                .andExpect(method(HttpMethod.GET))
+                .andRespond(withSuccess().body(mockJsonBody));
+
         // perform request with url query but without authentication (@WithAnonymousUser)
         MvcTestResult testResult = mockMvc.get()
                 .uri(path)
@@ -129,8 +140,40 @@ public class SparqlProxyControllerTest {
                 .accept(MediaType.APPLICATION_JSON)
                 .exchange();
 
-        // should be denied
-        assertThat(testResult).hasStatus(HttpStatus.FORBIDDEN);
+        mockBackendSparqlServer.verify();
+        assertThat(testResult).hasStatusOk();
+    }
+
+    @Test
+    @WithAnonymousUser
+    public void serviceClauseIsDeniedWithoutContactingRemoteSparqlServer() {
+        MvcTestResult testResult = mockMvc.get()
+                .uri(path)
+                .queryParam(PARAM_QUERY, "SELECT * WHERE { SERVICE <http://internal.example.org/sparql> { ?s ?p ?o } }")
+                .exchange();
+
+        assertThat(testResult).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(testResult).hasBodyTextEqualTo(PublicSparqlQueryGuard.MESSAGE_SERVICE_DENIED);
+    }
+
+    @Test
+    @WithAnonymousUser
+    public void bareGraphListingIsForwardedWithOrderBy() {
+        this.mockBackendSparqlServer
+                .expect(requestTo(startsWith(TEST_SPARQL_ENDPOINT_URL)))
+                .andExpect(method(HttpMethod.POST))
+                .andExpect(content().string(
+                        "SELECT DISTINCT ?g WHERE { GRAPH ?g { ?g_s ?g_p ?g_o } } ORDER BY ?g LIMIT 10"))
+                .andRespond(withSuccess().body(mockJsonBody));
+
+        MvcTestResult testResult = mockMvc.post()
+                .uri(path)
+                .contentType(MEDIA_TYPE_SPARQL_QUERY)
+                .content("SELECT DISTINCT ?g WHERE { GRAPH ?g { ?s ?p ?o } } LIMIT 10")
+                .exchange();
+
+        mockBackendSparqlServer.verify();
+        assertThat(testResult).hasStatusOk();
     }
 
     /**
