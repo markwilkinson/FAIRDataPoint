@@ -65,7 +65,7 @@ public class Rdf_Migration_0005_FixMetadataVersion implements RdfProductionMigra
                     log.debug(MSG_ADD, st.getSubject(), DCAT3.VERSION, st.getObject());
                     conn.add(s(st.getSubject(), DCAT3.VERSION, st.getObject(), st.getSubject()));
                     log.debug(MSG_REMOVE, st.getSubject(), st.getPredicate(), st.getObject());
-                    conn.remove(st);
+                    MigrationStatements.remove(conn, st);
                 }
             }
         }
