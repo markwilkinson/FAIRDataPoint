@@ -74,6 +74,10 @@ import static org.fairdatateam.fairdatapoint.common.util.HttpUtil.removeLastSlas
 @RequiredArgsConstructor
 public class RdfRepositoryConfig {
 
+    private static final String VIRTUOSO_SPARQL_AUTH_PATH = "/sparql-auth";
+
+    private static final String SPARQL_UPDATE_PARAM = "update";
+
     private final RdfRepositoryProperties rdfRepositoryProperties;
 
     @Bean(initMethod = "init", destroyMethod = "shutDown")
@@ -163,7 +167,7 @@ public class RdfRepositoryConfig {
         if (!virtuosoUrl.isEmpty()) {
             virtuosoUrl = removeLastSlash(virtuosoUrl);
             final SPARQLRepository repository =
-                    new SPARQLRepository(virtuosoUrl + "/sparql-auth");
+                    new SPARQLRepository(virtuosoUrl + VIRTUOSO_SPARQL_AUTH_PATH);
             final String username = rdfRepositoryProperties.getVirtuoso().getUsername();
             final String password = rdfRepositoryProperties.getVirtuoso().getPassword();
             if (!username.isEmpty() && !password.isEmpty()) {
@@ -177,8 +181,9 @@ public class RdfRepositoryConfig {
                 final CloseableHttpClient httpClient = HttpClients.custom()
                         .setDefaultCredentialsProvider(credentialsProvider)
                         .build();
-                final RDF4JHttpClient rdf4jHttpClient =
-                        primeAndWrapVirtuosoHttpClient(httpClient, requestConfig, virtuosoUrl + "/sparql-auth");
+                final RDF4JHttpClient rdf4jHttpClient = primeAndWrapVirtuosoHttpClient(
+                        httpClient, requestConfig, virtuosoUrl + VIRTUOSO_SPARQL_AUTH_PATH
+                );
                 repository.setHttpClient(rdf4jHttpClient);
             }
             return repository;
@@ -266,7 +271,7 @@ public class RdfRepositoryConfig {
             // actually gets challenged and cached.
             final HttpPost warmup = new HttpPost(virtuosoSparqlAuthUrl);
             warmup.setEntity(new UrlEncodedFormEntity(
-                    List.of(new BasicNameValuePair("update", "CLEAR GRAPH <urn:fdp:virtuoso-auth-warmup>")),
+                    List.of(new BasicNameValuePair(SPARQL_UPDATE_PARAM, "CLEAR GRAPH <urn:fdp:virtuoso-auth-warmup>")),
                     StandardCharsets.UTF_8
             ));
             httpClient.execute(warmup, context, response -> {
@@ -325,7 +330,7 @@ public class RdfRepositoryConfig {
             );
             final List<NameValuePair> rebuilt = new ArrayList<>();
             for (final NameValuePair param : params) {
-                if ("update".equals(param.getName()) && param.getValue() != null) {
+                if (SPARQL_UPDATE_PARAM.equals(param.getName()) && param.getValue() != null) {
                     rebuilt.add(new BasicNameValuePair(param.getName(), param.getValue().replaceFirst(";\\s*$", "")));
                 }
                 else {
