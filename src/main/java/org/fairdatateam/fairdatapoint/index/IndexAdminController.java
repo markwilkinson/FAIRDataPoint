@@ -48,27 +48,36 @@ public class IndexAdminController {
 
     private final IndexEntryService indexEntryService;
 
+    /**
+     * Triggers basic metadata retrieval, followed by harvesting, for the FDP specified in the request body.
+     */
     @Operation(hidden = true)
     @PostMapping("/trigger")
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void triggerMetadataRetrieve(
-            @RequestBody @Valid PingDTO reqDto,
+    public void triggerMetadataRetrievalAndHarvestingForSingleIndexEntry(
+            @RequestBody @Valid PingDTO pingDTO,
             HttpServletRequest request
     ) throws RdfRepositoryException {
-        log.info("Received ping trigger request from {}", request.getRemoteAddr());
-        final Event event = eventService.acceptAdminTrigger(request, reqDto);
+        final String clientUrl = pingDTO.getClientUrl();
+        final String remoteAddr = request.getRemoteAddr();
+        log.info("Received ping trigger request from {}", remoteAddr);
+        final Event event = eventService.createAdminTriggerEvent(remoteAddr, clientUrl);
         eventService.triggerMetadataRetrieval(event);
-        indexEntryService.harvest(reqDto.getClientUrl());
+        indexEntryService.harvest(clientUrl);
     }
 
+    /**
+     * Triggers basic metadata retrieval for all registered FDPs. Does not trigger harvesting.
+     */
     @Operation(hidden = true)
     @PostMapping("/trigger-all")
     @PreAuthorize("hasRole('ADMIN')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void triggerMetadataRetrieveAll(HttpServletRequest request) {
-        log.info("Received ping trigger all request from {}", request.getRemoteAddr());
-        final Event event = eventService.acceptAdminTriggerAll(request);
+    public void triggerMetadataRetrievalForAllIndexEntries(HttpServletRequest request) {
+        final String remoteAddr = request.getRemoteAddr();
+        log.info("Received admin trigger-all request from {}", remoteAddr);
+        final Event event = eventService.createAdminTriggerAllEvent(remoteAddr);
         eventService.triggerMetadataRetrieval(event);
     }
 }

@@ -20,13 +20,27 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-package org.fairdatateam.fairdatapoint.index.exception;
+package org.fairdatateam.fairdatapoint.resource;
 
-import org.springframework.http.HttpStatus;
+import jakarta.validation.constraints.NotBlank;
+import lombok.*;
+import org.fairdatateam.fairdatapoint.common.util.ValidIri;
 
-public class IncorrectPingFormatException extends AbstractIndexException {
+/**
+ * Contains extra information for use by clients to display the container contents.
+ */
+@NoArgsConstructor
+@AllArgsConstructor
+@Getter
+@Setter
+@EqualsAndHashCode
+public class ContainerDefinitionDisplayMetadata {
 
-    public IncorrectPingFormatException(String message) {
-        super(message, HttpStatus.BAD_REQUEST);
-    }
+    @NotBlank
+    private String title;
+
+    @NotBlank
+    @ValidIri
+    private String propertyUri;
+
 }
