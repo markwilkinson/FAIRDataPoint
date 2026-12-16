@@ -192,9 +192,13 @@ public class JdbcDocumentAdapter extends AbstractKeyValueAdapter {
         jdbc.update(DELETE + KEYSPACE, keyspace);
     }
 
+    /**
+     * Refused: it would delete every document of every keyspace. Spring Data calls it only when an application context
+     * closes (see DocumentStoreConfig); a reset deletes keyspace by keyspace.
+     */
     @Override
     public void clear() {
-        jdbc.update(DELETE);
+        throw new UnsupportedOperationException("The application store is never emptied all at once");
     }
 
     @Override

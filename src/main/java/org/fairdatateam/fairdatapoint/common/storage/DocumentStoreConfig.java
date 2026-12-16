@@ -52,8 +52,17 @@ public class DocumentStoreConfig {
         return new JdbcDocumentAdapter(jdbcTemplate, BASE_PACKAGE);
     }
 
+    /**
+     * KeyValueTemplate empties its adapter when the application context closes, which suits Spring Data's in-memory
+     * maps. Here that deleted the whole application store on every shutdown, so this template leaves it alone.
+     */
     @Bean(TEMPLATE)
     public KeyValueTemplate keyValueTemplate(JdbcDocumentAdapter documentAdapter) {
-        return new KeyValueTemplate(documentAdapter);
+        return new KeyValueTemplate(documentAdapter) {
+            @Override
+            public void destroy() {
+                // the documents outlive the application
+            }
+        };
     }
 }
