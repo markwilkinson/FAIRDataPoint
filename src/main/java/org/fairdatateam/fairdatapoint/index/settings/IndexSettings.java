@@ -24,7 +24,6 @@ package org.fairdatateam.fairdatapoint.index.settings;
 
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
-import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -38,7 +37,7 @@ import java.util.Objects;
 @Builder(toBuilder = true)
 public class IndexSettings {
     @Id
-    private ObjectId id;
+    private String id;
 
     @NotNull
     private IndexSettingsRetrieval retrieval;

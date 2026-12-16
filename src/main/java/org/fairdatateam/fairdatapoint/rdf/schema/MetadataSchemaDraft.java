@@ -25,7 +25,6 @@ package org.fairdatateam.fairdatapoint.rdf.schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
-import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -43,7 +42,7 @@ import java.util.Set;
 public class MetadataSchemaDraft {
 
     @Id
-    private ObjectId id;
+    private String id;
 
     @Indexed
     private String uuid;

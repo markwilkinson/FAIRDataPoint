@@ -22,11 +22,11 @@
  */
 package org.fairdatateam.fairdatapoint.user;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.fairdatateam.fairdatapoint.common.storage.FdpRepository;
 
 import java.util.Optional;
 
-public interface UserRepository extends MongoRepository<User, String> {
+public interface UserRepository extends FdpRepository<User, String> {
 
     Optional<User> findByUuid(String uuid);
 

@@ -22,11 +22,11 @@
  */
 package org.fairdatateam.fairdatapoint.search;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.fairdatateam.fairdatapoint.common.storage.FdpRepository;
 
 import java.util.Optional;
 
-public interface SearchSavedQueryRepository extends MongoRepository<SearchSavedQuery, String> {
+public interface SearchSavedQueryRepository extends FdpRepository<SearchSavedQuery, String> {
 
     Optional<SearchSavedQuery> findByUuid(String uuid);
 

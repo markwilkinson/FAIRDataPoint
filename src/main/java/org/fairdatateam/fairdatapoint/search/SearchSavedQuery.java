@@ -24,7 +24,6 @@ package org.fairdatateam.fairdatapoint.search;
 
 import lombok.*;
 import org.fairdatateam.fairdatapoint.search.dto.SearchQueryVariablesDTO;
-import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -39,7 +38,7 @@ import java.time.Instant;
 public class SearchSavedQuery {
 
     @Id
-    private ObjectId id;
+    private String id;
 
     private String uuid;
 

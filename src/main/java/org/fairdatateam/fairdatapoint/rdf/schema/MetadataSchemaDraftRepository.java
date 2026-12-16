@@ -22,12 +22,12 @@
  */
 package org.fairdatateam.fairdatapoint.rdf.schema;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.fairdatateam.fairdatapoint.common.storage.FdpRepository;
 
 import java.util.Optional;
 
 public interface MetadataSchemaDraftRepository
-        extends MongoRepository<MetadataSchemaDraft, String> {
+        extends FdpRepository<MetadataSchemaDraft, String> {
 
     Optional<MetadataSchemaDraft> findByUuid(String uuid);
 

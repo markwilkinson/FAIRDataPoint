@@ -22,11 +22,11 @@
  */
 package org.fairdatateam.fairdatapoint.security.membership;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.fairdatateam.fairdatapoint.common.storage.FdpRepository;
 
 import java.util.Optional;
 
-public interface MembershipRepository extends MongoRepository<Membership, String> {
+public interface MembershipRepository extends FdpRepository<Membership, String> {
 
     Optional<Membership> findByUuid(String uuid);
 

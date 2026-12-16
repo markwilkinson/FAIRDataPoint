@@ -23,7 +23,6 @@
 package org.fairdatateam.fairdatapoint.rdf.metadata;
 
 import lombok.*;
-import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -39,7 +38,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 public class Metadata {
 
     @Id
-    private ObjectId id;
+    private String id;
 
     private String uri;
 

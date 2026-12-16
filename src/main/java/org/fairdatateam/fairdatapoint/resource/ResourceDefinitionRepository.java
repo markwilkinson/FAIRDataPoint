@@ -22,12 +22,12 @@
  */
 package org.fairdatateam.fairdatapoint.resource;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.fairdatateam.fairdatapoint.common.storage.FdpRepository;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface ResourceDefinitionRepository extends MongoRepository<ResourceDefinition, String> {
+public interface ResourceDefinitionRepository extends FdpRepository<ResourceDefinition, String> {
 
     Optional<ResourceDefinition> findByUuid(String uuid);
 
@@ -35,6 +35,11 @@ public interface ResourceDefinitionRepository extends MongoRepository<ResourceDe
 
     Optional<ResourceDefinition> findByUrlPrefix(String urlPrefix);
 
-    List<ResourceDefinition> findByMetadataSchemaUuidsIsContaining(String metadataSchemaUuid);
+    /** A filter in Java, not a derived query: the Mongo-free store has no CONTAINING keyword. */
+    default List<ResourceDefinition> findByMetadataSchemaUuidsIsContaining(String metadataSchemaUuid) {
+        return findAll().stream()
+                .filter(definition -> definition.getMetadataSchemaUuids().contains(metadataSchemaUuid))
+                .toList();
+    }
 
 }

@@ -22,10 +22,10 @@
  */
 package org.fairdatateam.fairdatapoint.settings;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.fairdatateam.fairdatapoint.common.storage.FdpRepository;
 
 import java.util.Optional;
 
-public interface SettingsRepository extends MongoRepository<Settings, String> {
+public interface SettingsRepository extends FdpRepository<Settings, String> {
     Optional<Settings> findFirstBy();
 }

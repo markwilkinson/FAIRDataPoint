@@ -25,12 +25,12 @@ package org.fairdatateam.fairdatapoint.index.event;
 import org.fairdatateam.fairdatapoint.index.entry.IndexEntry;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.fairdatateam.fairdatapoint.common.storage.FdpRepository;
 
 import java.time.Instant;
 import java.util.List;
 
-public interface EventRepository extends MongoRepository<Event, String> {
+public interface EventRepository extends FdpRepository<Event, String> {
 
     List<Event> getAllByType(EventType type);
 

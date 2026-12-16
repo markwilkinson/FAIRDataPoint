@@ -26,8 +26,8 @@ import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.fairdatateam.fairdatapoint.common.storage.StoredReference;
 import org.fairdatateam.fairdatapoint.index.entry.IndexEntry;
-import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.DBRef;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -42,7 +42,7 @@ import java.util.UUID;
 @Document(collection = "event")
 public class Event {
     @Id
-    private ObjectId id;
+    private String id;
     @NotNull
     private UUID uuid = UUID.randomUUID();
     @NotNull
@@ -51,8 +51,10 @@ public class Event {
     private Integer version;
 
     @DBRef
+    @StoredReference
     private Event triggeredBy;
     @DBRef
+    @StoredReference
     private IndexEntry relatedTo;
 
     // Content (one of those)

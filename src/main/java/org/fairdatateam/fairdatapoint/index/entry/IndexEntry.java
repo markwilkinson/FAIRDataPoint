@@ -23,7 +23,6 @@
 package org.fairdatateam.fairdatapoint.index.entry;
 
 import lombok.*;
-import org.bson.types.ObjectId;
 import org.fairdatateam.fairdatapoint.index.RepositoryMetadata;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -42,7 +41,7 @@ import java.time.Instant;
 public class IndexEntry {
 
     @Id
-    private ObjectId id;
+    private String id;
 
     private String uuid;
 

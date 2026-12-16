@@ -22,12 +22,12 @@
  */
 package org.fairdatateam.fairdatapoint.rdf.metadata;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.fairdatateam.fairdatapoint.common.storage.FdpRepository;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface MetadataStateRepository extends MongoRepository<Metadata, String> {
+public interface MetadataStateRepository extends FdpRepository<Metadata, String> {
 
     Optional<Metadata> findByUri(String uri);
 

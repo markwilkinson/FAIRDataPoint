@@ -24,13 +24,13 @@ package org.fairdatateam.fairdatapoint.index.entry;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.fairdatateam.fairdatapoint.common.storage.FdpRepository;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-public interface IndexEntryRepository extends MongoRepository<IndexEntry, String> {
+public interface IndexEntryRepository extends FdpRepository<IndexEntry, String> {
 
     Optional<IndexEntry> findByUuid(String uuid);
 

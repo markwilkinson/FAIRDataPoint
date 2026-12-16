@@ -24,7 +24,6 @@ package org.fairdatateam.fairdatapoint.resource;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.*;
-import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -44,7 +43,7 @@ public class ResourceDefinition {
 
     @Id
     @JsonIgnore
-    private ObjectId id;
+    private String id;
 
     private String uuid;
 

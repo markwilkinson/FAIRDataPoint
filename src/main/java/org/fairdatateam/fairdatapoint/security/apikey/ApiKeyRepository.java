@@ -22,12 +22,12 @@
  */
 package org.fairdatateam.fairdatapoint.security.apikey;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.fairdatateam.fairdatapoint.common.storage.FdpRepository;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface ApiKeyRepository extends MongoRepository<ApiKey, String> {
+public interface ApiKeyRepository extends FdpRepository<ApiKey, String> {
 
     List<ApiKey> findByUserUuid(String userUuid);
 

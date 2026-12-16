@@ -25,7 +25,6 @@ package org.fairdatateam.fairdatapoint.rdf.schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.*;
-import org.bson.types.ObjectId;
 import org.fairdatateam.fairdatapoint.common.util.SemVer;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.annotation.PersistenceCreator;
@@ -47,7 +46,7 @@ import java.util.Set;
 public class MetadataSchema {
 
     @Id
-    private ObjectId id;
+    private String id;
 
     @Indexed
     private String uuid;
@@ -101,7 +100,7 @@ public class MetadataSchema {
 
     @PersistenceCreator
     public MetadataSchema(
-            ObjectId id, String uuid, String versionUuid, String versionString,
+            String id, String uuid, String versionUuid, String versionString,
             String name, String description, String definition, Set<String> targetClasses,
             List<String> extendSchemas, MetadataSchemaType type, String origin,
             String importedFrom, boolean latest, boolean published, boolean abstractSchema,

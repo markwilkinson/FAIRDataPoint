@@ -23,7 +23,6 @@
 package org.fairdatateam.fairdatapoint.security.membership;
 
 import lombok.*;
-import org.bson.types.ObjectId;
 import org.springframework.data.annotation.Id;
 
 @NoArgsConstructor
@@ -34,7 +33,7 @@ import org.springframework.data.annotation.Id;
 public class MembershipPermission {
 
     @Id
-    private ObjectId id;
+    private String id;
 
     private int mask;
 

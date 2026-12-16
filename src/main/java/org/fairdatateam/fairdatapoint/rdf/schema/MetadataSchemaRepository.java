@@ -22,12 +22,12 @@
  */
 package org.fairdatateam.fairdatapoint.rdf.schema;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.fairdatateam.fairdatapoint.common.storage.FdpRepository;
 
 import java.util.List;
 import java.util.Optional;
 
-public interface MetadataSchemaRepository extends MongoRepository<MetadataSchema, String> {
+public interface MetadataSchemaRepository extends FdpRepository<MetadataSchema, String> {
 
     List<MetadataSchema> findByUuid(String uuid);
 
@@ -41,7 +41,12 @@ public interface MetadataSchemaRepository extends MongoRepository<MetadataSchema
 
     List<MetadataSchema> findAllByLatestIsTrue();
 
-    List<MetadataSchema> findAllByExtendSchemasContains(String uuid);
+    /** A filter in Java, not a derived query: the Mongo-free store has no CONTAINING keyword. */
+    default List<MetadataSchema> findAllByExtendSchemasContains(String uuid) {
+        return findAll().stream()
+                .filter(schema -> schema.getExtendSchemas().contains(uuid))
+                .toList();
+    }
 
     Optional<MetadataSchema> findByPreviousVersionUuid(String uuid);
 
